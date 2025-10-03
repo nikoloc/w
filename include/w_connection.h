@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <wayland-client-protocol.h>
 
+#include "ints.h"
 #include "list.h"
 
 struct w_interface {
@@ -22,6 +23,9 @@ struct w_connection {
     struct wl_compositor *wl_compositor;
     struct wl_subcompositor *wl_subcompositor;
 
+    struct wl_seat *wl_seat;
+    u32 seat_capabilities;
+
     struct list interfaces;
 
     bool should_close;
@@ -32,6 +36,9 @@ w_connection_create(char *path);
 
 void
 w_connection_listen(struct w_connection *conn);
+
+void
+w_connection_close(struct w_connection *conn);
 
 void
 w_connection_destroy(struct w_connection *connection);

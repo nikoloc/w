@@ -101,14 +101,12 @@ static const struct wl_pointer_listener pointer_listener = {
 
 struct w_pointer *
 w_pointer_create(struct w_connection *conn, struct w_pointer_impl *impl, void *data) {
-    struct w_interface *interface = w_connection_get_interface(conn, "wl_pointer");
-    if(interface == NULL) {
+    if(!conn->wl_seat || conn->seat_capabilities & WL_SEAT_CAPABILITY_POINTER) {
         return NULL;
     }
 
     struct w_pointer *pointer = alloc(sizeof(*pointer));
-    pointer->wl_pointer =
-            wl_registry_bind(conn->wl_registry, interface->name, &wl_pointer_interface, interface->version);
+    pointer->wl_pointer = wl_seat_get_pointer(conn->wl_seat);
     pointer->impl = impl;
     pointer->data = data;
 

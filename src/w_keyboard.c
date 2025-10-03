@@ -88,7 +88,7 @@ keyboard_handle_key(void *data, struct wl_keyboard *wl_keyboard, u32 serial, u32
 
     struct w_keyboard *keyboard = data;
 
-    if(keyboard->impl->key != NULL) {
+    if(keyboard->impl->key) {
         keyboard->impl->key(keyboard->data, keyboard->surface, key, state);
     }
 }
@@ -122,14 +122,12 @@ static const struct wl_keyboard_listener keyboard_listener = {
 
 struct w_keyboard *
 w_keyboard_create(struct w_connection *conn, struct w_keyboard_impl *impl, void *data) {
-    struct w_interface *interface = w_connection_get_interface(conn, "wl_keyboard");
-    if(interface == NULL) {
+    if(!conn->wl_seat || conn->seat_capabilities & WL_SEAT_CAPABILITY_KEYBOARD) {
         return NULL;
     }
 
     struct w_keyboard *keyboard = alloc(sizeof(*keyboard));
-    keyboard->wl_keyboard =
-            wl_registry_bind(conn->wl_registry, interface->name, &wl_keyboard_interface, interface->version);
+    keyboard->wl_keyboard = wl_seat_get_keyboard(conn->wl_seat);
     keyboard->impl = impl;
     keyboard->data = data;
 

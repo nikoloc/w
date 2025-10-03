@@ -34,7 +34,7 @@ def wayland_init_client_protocol(p: str, dest: str):
 build_type = BuildType.RELEASE if "--release" in sys.argv else BuildType.DEBUG
 
 
-ctx = Context.default("main")
+ctx = Context.default("w.so")
 
 assert_installed("wayland-protocols")
 
@@ -57,7 +57,7 @@ ctx.add_dependency(
 
 ctx.add_include(
     [
-        ".",
+        "include",
         "util",
         ctx.build_dir,
     ]
@@ -66,5 +66,6 @@ ctx.add_include(
 ctx.add_source(["src/" + f for f in os.listdir("src") if f.endswith(".c")])
 
 ctx.add_flag(default_flags(build_type))
+ctx.add_flag("-DLOG_LEVEL=LOG_DEBUG")
 
 ctx.build()
