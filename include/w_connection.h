@@ -3,30 +3,39 @@
 
 #include <stdbool.h>
 #include <wayland-client-protocol.h>
+#include <wayland-util.h>
 
-#include "ints.h"
-#include "list.h"
+#include "cursor_shape_v1_protocol.h"
+#include "pointer_constraints_unstable_v1_protocol.h"
+#include "relative_pointer_unstable_v1_protocol.h"
 
 struct w_interface {
-    int name;
+    uint32_t name;
     char *protocol;
     int version;
 
-    struct list link;
+    struct wl_list link;
 };
 
 struct w_connection {
-    struct wl_display *wl_display;
-    struct wl_registry *wl_registry;
+    struct wl_display *display;
+    struct wl_registry *registry;
 
-    // these are some basic interfaces that i dont feel like wrapping explicitly
-    struct wl_compositor *wl_compositor;
-    struct wl_subcompositor *wl_subcompositor;
+    // these are some basic interfaces that we are currently binding in advance
+    // todo: maybe bind only when its used for the first time
+    struct wl_compositor *compositor;
+    struct wl_subcompositor *subcompositor;
+    struct wl_shm *shm;
+    struct wp_cursor_shape_manager_v1 *cursor_shape_manager;
+    struct zwp_relative_pointer_manager_v1 *relative_pointer_manager;
+    struct zwp_pointer_constraints_v1 *pointer_constraints_manager;
 
-    struct wl_seat *wl_seat;
-    u32 seat_capabilities;
+    struct wl_seat *seat;
+    uint32_t seat_capabilities;
 
-    struct list interfaces;
+    struct w_output_manager *output_manager;
+
+    struct wl_list interfaces;
 
     bool should_close;
 };

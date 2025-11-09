@@ -15,7 +15,7 @@ enum log_level {
 };
 
 static inline void
-llog(enum log_level level, char *fmt, ...) {
+_llog(enum log_level level, char *fmt, ...) {
     if(level > LOG_LEVEL)
         return;
 
@@ -26,5 +26,7 @@ llog(enum log_level level, char *fmt, ...) {
 
     putchar('\n');
 }
+
+#define llog(level, ...) _llog()
 
 #endif

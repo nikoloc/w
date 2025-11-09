@@ -2,8 +2,6 @@ from aods import (
     Context,
     BuildType,
     run,
-    pkgconfig_get_variable,
-    assert_installed,
     default_flags,
 )
 
@@ -11,42 +9,36 @@ import sys
 import os
 
 
-def wayland_init_client_protocol(p: str, dest: str):
-    dir = pkgconfig_get_variable("wayland-protocols", "pkgdatadir")
+def wayland_init_client_protocols(dest: str):
+    protocol_files = ["protocols/" + f for f in os.listdir("protocols")]
+    codes = []
 
-    path = "/".join([dir, p])
+    for file in protocol_files:
+        name = file.split("/")[-1]
+        name = name.replace("-", "_")
 
-    name = p.split("/")[-1]
-    header = dest + "/" + name.replace(".xml", "-protocol.h")
-    code = dest + "/" + name.replace(".xml", "-protocol.c")
+        header = dest + "/" + name.replace(".xml", "_protocol.h")
+        code = dest + "/" + name.replace(".xml", "_protocol.c")
 
-    result = run(["wayland-scanner", "client-header", path, header])
-    if result.returncode != 0:
-        raise Exception(f"wayland protocol initialization failed for `{p}`!")
+        result = run(["wayland-scanner", "client-header", file, header])
+        if result.returncode != 0:
+            raise Exception(f"wayland protocol initialization failed for `{file}`!")
 
-    result = run(["wayland-scanner", "private-code", path, code])
-    if result.returncode != 0:
-        raise Exception(f"wayland protocol initialization failed for `{p}`!")
+        result = run(["wayland-scanner", "private-code", file, code])
+        if result.returncode != 0:
+            raise Exception(f"wayland protocol initialization failed for `{file}`!")
 
-    return (header, code)
+        codes.append(code)
+
+    return codes
 
 
 build_type = BuildType.RELEASE if "--release" in sys.argv else BuildType.DEBUG
 
+ctx = Context.default("libw.so")
 
-ctx = Context.default("w.so")
-
-assert_installed("wayland-protocols")
-
-protocols = [
-    "stable/xdg-shell/xdg-shell.xml",
-]
-
-for protocol in protocols:
-    _, code = wayland_init_client_protocol(protocol, ctx.build_dir)
-
-    ctx.add_source(code)
-
+ctx.add_source(wayland_init_client_protocols(ctx.build_dir))
+ctx.add_source(["src/" + f for f in os.listdir("src") if f.endswith(".c")])
 
 ctx.add_dependency(
     [
@@ -63,9 +55,6 @@ ctx.add_include(
     ]
 )
 
-ctx.add_source(["src/" + f for f in os.listdir("src") if f.endswith(".c")])
-
 ctx.add_flag(default_flags(build_type))
-ctx.add_flag("-DLOG_LEVEL=LOG_DEBUG")
 
 ctx.build()
